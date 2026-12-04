@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a191c">
+  <title>Kelp Guardians</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="content.js"></script>
+  <script defer src="game.js"></script>
+  <link rel="stylesheet" href="reef.css">
+  <link rel="stylesheet" href="move-animations.css">
+  <script defer src="move-animations.js"></script>
+  <script defer src="reef.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <div id="ocean" aria-hidden="true"></div>
+  <div class="console">
+    <header class="topbar">
+      <div class="brand"><span class="kelp-mark" aria-hidden="true">♆</span> Kelp Guardians</div>
+      <div class="utilities"><button id="help" class="quiet"><b aria-hidden="true">?</b> How to play</button><button id="fullscreen" class="quiet"><span aria-hidden="true">⛶</span> Fullscreen</button></div>
+    </header>
+    <main id="stage" tabindex="-1"></main>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+    <noscript>Enable JavaScript in your browser to play Kelp Guardians.</noscript>
+  </div>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">How to play</h2>
+    <p>Guide your classroom kelp sprout to the Kelp Barge. Everyone shares 20 Forest Health.</p>
+    <ol>
+      <li>Pick one Guardian per player. Everyone can see the hand and discuss the next move.</li>
+      <li>Choose a card. <strong>Munch</strong> reduces threat, <strong>Grow</strong> restores health, and <strong>Team</strong> helps the crew. A Guardian can use a special move once each fight in place of a card.</li>
+      <li>Once per fight, pick a find on the reef. Catch the air pearl to block one point of incoming damage, or open the tide shell to draw a card for the active Guardian. Then play your move.</li>
+      <li>After everyone acts, a surviving threat attacks. Playing solo gives you two moves each round. Your hand refills to three distinct moves. Bonus draws add a move when your deck has one you aren’t holding.</li>
+      <li>Choose rewards, discuss a dilemma, and defeat the Urchin Barren to plant the sprout.</li>
+    </ol>
+    <p class="key-help">Use a mouse, or Tab and Enter. In battle, number keys 1–9 play a card and S uses your special.</p>
+    <form method="dialog"><button class="primary">Back to game</button></form>
+  </dialog>
+</body>
+</html>
