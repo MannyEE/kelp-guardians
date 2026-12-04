@@ -62,7 +62,14 @@ const Reef = (() => {
     if (pearl) target.classList.add("shielded");
     await floatText(target, pearl ? "Shield +1" : "Draw +1", "heal");
   }
-  async function perform({moveId, card, kind, label, damage, healing, counter, blocked, handoff, hp, threat: previousThreat, maxThreat}) {
+  function updateForest(bed, value) {
+    document.querySelector(".meter i").style.width = (value * 5) + "%";
+    document.querySelector(".health-value").textContent = value + "/20";
+    const sprout = bed.querySelector(".sprout");
+    sprout.style.setProperty("--vigor", 0.55 + value/40);
+    sprout.style.setProperty("--wilt", (20-value)*1.5 + "deg");
+  }
+  async function perform({moveId, card, kind, label, damage, healing, hp, threat: previousThreat, maxThreat}) {
     const field = document.querySelector(".reef-field");
     if (!field) return;
     const swimmer = field.querySelector(".field-guardian");
@@ -78,13 +85,6 @@ const Reef = (() => {
       void animate(card,[{transform:"translateY(0)"},{transform:"translateY(-25px) rotate(-6deg) scale(1.07)",offset:.4},{opacity:0,transform:"translateY(-80px) rotate(8deg) scale(.7)"}],350,"forwards");
     }
     const impacts = [];
-    const updateForest = value => {
-      document.querySelector(".meter i").style.width = (value * 5) + "%";
-      document.querySelector(".health-value").textContent = value + "/20";
-      const sprout = bed.querySelector(".sprout");
-      sprout.style.setProperty("--vigor", 0.55 + value/40);
-      sprout.style.setProperty("--wilt", (20-value)*1.5 + "deg");
-    };
     await MoveAnimations.play(moveId, field, () => {
       if (damage) {
         const remaining = previousThreat - damage;
@@ -95,23 +95,31 @@ const Reef = (() => {
         impacts.push(floatText(threat,"−" + damage,"hit"));
       }
       if (healing !== null) {
-        updateForest(hp + healing);
+        updateForest(bed, hp + healing);
         impacts.push(animate(bed,[{transform:"scale(1)"},{transform:"scale(1.45)",filter:"brightness(2)"},{transform:"scale(1)"}],450));
         impacts.push(floatText(bed,healing ? "+" + healing : "Full health","heal"));
       } else if (!damage) impacts.push(floatText(bed,kind === "Team" ? "✧" : label,"support"));
     });
     await Promise.all(impacts);
     caption.remove();
+  }
+
+  async function finishTurn({counter, blocked, handoff, health}) {
+    if (counter === null && !handoff) return;
+    const field = document.querySelector(".reef-field");
     if (counter !== null) {
+      const bed = field.querySelector(".sprout-bed");
+      const threat = field.querySelector(".field-threat");
+      const status = document.querySelector(".field-message");
       field.classList.add("counterattack");
-      updateForest(Math.max(0, hp + (healing || 0) - counter));
+      updateForest(bed, health);
       if (blocked) bed.classList.remove("shielded");
       if (status) status.textContent = blocked ? "The air pearl catches the counterattack." : "The threat strikes the forest!";
       await Promise.all([floatText(bed,counter ? "−" + counter + " forest" : "Blocked","hit"),
         animate(threat,[{transform:"none"},{transform:"translateX(-28px) scale(1.12)"},{transform:"none"}],370),
         animate(bed,[{filter:"brightness(1)"},{filter:"brightness(2.3)"},{filter:"brightness(1)"}],430)]);
     }
-    if (handoff) await animate(swimmer,[{transform:"none"},{transform:"translate(-90px,-12px)",opacity:0}],210,"forwards");
+    if (handoff) await animate(field.querySelector(".field-guardian"),[{transform:"none"},{transform:"translate(-90px,-12px)",opacity:0}],210,"forwards");
   }
 
   for (let i=0; i<17; i++) {
@@ -120,5 +128,5 @@ const Reef = (() => {
     bubble.style.cssText = `left:${(i*37+9)%100}%;--size:${3+i%5}px;--time:${8+i%6}s;animation-delay:-${i*1.7}s`;
     ocean.append(bubble);
   }
-  return { locate, actor, sprout, field, perform, collect };
+  return { locate, actor, sprout, field, perform, finishTurn, collect };
 })();

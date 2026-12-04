@@ -44,6 +44,7 @@ body { background: #08272d; }
 .sprite.urchin { background-position:100% 100%; }
 .swimmer,.danger { position:relative; width:100%; filter:drop-shadow(1px 6px 5px #00192088); }
 .swimmer { animation:swim-in .35s ease-out both; }
+.continuing-turn .swimmer,.continuing-turn .card { animation:none; }
 .swimmer .sprite,.danger { animation:float 2.4s ease-in-out infinite alternate; }
 .swimmer .robot { animation-duration:1.6s; }
 .swimmer .farmer { animation-duration:3.8s; }
@@ -70,17 +71,25 @@ body { background: #08272d; }
 .card-table { display:flex; align-items:center; justify-content:center; gap:clamp(18px,4vw,65px); padding:17px 3vw 25px; }
 .player-controls { max-width:180px; color:#fff6df; text-shadow:1px 2px 4px #001c20; }
 .player-controls h2 { font-size:clamp(25px,2.6vw,42px); }
-.player-controls p { margin-bottom:10px; }
+.player-controls p { margin:4px 0; font-size:14px; }
+.energy-meter { display:flex; align-items:center; gap:8px; color:#ffe29a; font:700 14px var(--mono); }
+.energy-meter span { display:inline-flex; gap:3px; }
+.energy-meter i { width:8px; height:13px; border:1px solid #dabc79; border-radius:5px 1px; background:#102c31; }
+.energy-meter i.full { background:#ffdb81; }
+.boost-status { color:#cbf4bc; }
+.turn-actions { margin-top:8px; display:grid; gap:6px; }
 .special { background:#113c42; border-color:#83aba1; padding:9px 12px; }
 .hand { display:flex; justify-content:center; align-items:stretch; gap:8px; margin:0; padding:8px 3px; flex-wrap:wrap; }
 .card-table .hand { max-width:min(78vw,960px); }
 .card { --accent:#e89e6d; --rim-color:#85654a; --paper:#fff0d2; position:relative; display:flex; flex:0 1 clamp(145px,15vw,205px); width:clamp(145px,15vw,205px); min-width:0; padding:6px 7px 7px; border:4px solid #e9ca83; background:linear-gradient(145deg,#fff5d3 0%,var(--paper) 65%,var(--accent)); border-radius:11px; color:#223136; gap:3px; text-align:left; box-shadow:inset 0 0 0 2px var(--rim-color),0 3px 0 #856b49,1px 7px 9px #00141b9c; transform:rotate(var(--angle)); transform-origin:50% 95%; transition:transform .17s; animation:deal-in .25s ease-out both; }
 .card.grow { --accent:#a3ca87; --rim-color:#62795b; --paper:#f1f4d8; }
 .card.team { --accent:#9acbd0; --rim-color:#607e91; --paper:#e4f4ed; }
-.card:hover,.card:focus-visible { z-index:3; background:linear-gradient(140deg,#fffcdf,var(--paper),var(--accent)); border-color:#fff5bc; transform:translateY(-8px) rotate(0) scale(1.04); }
+.card:enabled:hover,.card:focus-visible { z-index:3; background:linear-gradient(140deg,#fffcdf,var(--paper),var(--accent)); border-color:#fff5bc; transform:translateY(-8px) rotate(0) scale(1.04); }
+.card:disabled { filter:grayscale(.85); opacity:.84; border-style:dashed; }
 .card-title { display:flex; justify-content:space-between; gap:2px; align-items:center; }
 .card-title strong { font-size:clamp(13px,1.25vw,18px); letter-spacing:-.035em; line-height:1.1; }
-.card-title b { flex-shrink:0; display:grid; place-items:center; border:1px solid var(--rim-color); width:20px; height:20px; border-radius:50%; background:var(--accent); font:bold 12px var(--mono); }
+.card-cost { flex-shrink:0; display:grid; justify-items:center; padding:2px 4px; border-radius:5px; background:#264644; color:#ffe299; font:800 16px/1 var(--mono); }
+.card-cost span { font-size:9px; }
 .card-art { width:100%; height:clamp(50px,9vh,105px); border:2px solid var(--rim-color); background:url("assets/moves.png") 0 0 / 300% 300%; image-rendering:pixelated; }
 .card-type { display:block; border-bottom:1px solid var(--rim-color); font-size:10px; letter-spacing:1px; }
 .card .rules { font-size:14px; line-height:1.2; font-weight:650; }
@@ -101,8 +110,8 @@ body { background: #08272d; }
 @media(max-width:700px) {
   .card-table {flex-direction:column;gap:5px;padding:10px 6px 24px}
   .player-controls {max-width:none;width:100%;display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:0 8px}
-  .player-controls .eyebrow,.player-controls h2,.player-controls p {grid-column:1;margin:0}
-  .player-controls p {font-size:13px}.player-controls .special {grid-column:2;grid-row:1/4;max-width:150px}
+  .player-controls h2,.player-controls p {margin:0}
+  .player-controls p {font-size:13px}.turn-actions {max-width:150px;margin:0}
   .card-table .hand {max-width:100%;width:100%} .hand {gap:4px}
   .card {flex-basis:clamp(103px,29vw,160px);width:clamp(103px,29vw,160px);padding:5px;border-width:3px;--angle:0deg!important}
   .card .rules {font-size:12px}.card small {font-size:10px}

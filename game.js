@@ -1,4 +1,7 @@
 class KelpGame {
+  static maxEnergy = 3;
+  static specialCost = 1;
+
   constructor(random = Math.random) {
     this.random = random;
     this.phase = "setup";
@@ -35,8 +38,13 @@ class KelpGame {
   get place() { return KelpContent.stops[this.stop]; }
   get active() { return this.players[this.seat]; }
   get canDrawNewMove() {
-    const { pile, discard, hand } = this.active;
-    return [...pile, ...discard].some(id => !hand.includes(id));
+    const { pile, discard } = this.active;
+    const unavailable = this.unavailableMoves(this.active);
+    return [...pile, ...discard].some(id => !unavailable.has(id));
+  }
+  get canUseSpecial() {
+    return this.phase === "battle" && !this.active.used && this.energy >= KelpGame.specialCost &&
+      (this.active.id !== "robot" || this.canDrawNewMove);
   }
   get attack() { return this.baseAttack + (this.stop === 4 ? this.round - 1 : 0); }
 
@@ -62,12 +70,13 @@ class KelpGame {
     this.checkpointHealth = this.health;
     this.maxThreat = this.place.hp[this.players.length === 3 ? 1 : 0] + (mod.hp || 0);
     this.threat = this.maxThreat;
-    this.baseAttack = this.place.attack + (mod.attack || 0);
+    const damageBonus = this.players.length === 1 ? 1 : 2;
+    this.baseAttack = this.place.attack + damageBonus + (mod.attack || 0);
     this.round = 1;
     this.seat = 0;
-    this.moves = 0;
+    this.energy = KelpGame.maxEnergy;
+    this.playedThisTurn = new Set();
     this.boost = 0;
-    this.munches = 0;
     this.fieldFind = "available";
     for (const player of this.players) {
       player.pile = this.shuffle(player.deck);
@@ -80,8 +89,12 @@ class KelpGame {
     this.message = [this.place.intro, mod.text].filter(Boolean).join(" ");
   }
 
+  unavailableMoves(player) {
+    return new Set(player === this.active ? [...player.hand, ...this.playedThisTurn] : player.hand);
+  }
+
   take(player, count) {
-    const seen = new Set(player.hand);
+    const seen = this.unavailableMoves(player);
     const taken = [];
     const skipped = [];
     while (taken.length < count) {
@@ -98,7 +111,7 @@ class KelpGame {
         seen.add(id);
       }
     }
-    // Restore skipped copies in draw order. They become eligible after that move is played.
+    // Keep skipped copies in draw order for later turns.
     player.pile.push(...skipped.reverse());
     return taken;
   }
@@ -109,26 +122,28 @@ class KelpGame {
     return drawn.length;
   }
 
+  canPlay(index) {
+    return this.phase === "battle" && Number.isInteger(index) &&
+      KelpContent.cards[this.active.hand[index]]?.cost <= this.energy;
+  }
+
   play(index) {
-    if (this.phase !== "battle" || !Number.isInteger(index) || !this.active.hand[index]) return;
+    if (!this.canPlay(index)) return;
     const player = this.active;
     const [id] = player.hand.splice(index, 1);
     const card = KelpContent.cards[id];
-    let hit = card.hit || 0;
-    if (card.type === "Munch") {
-      hit += this.boost;
-      this.munches++;
-    }
+    this.energy -= card.cost;
+    this.playedThisTurn.add(id);
+    const hit = (card.hit || 0) + (card.type === "Munch" ? this.boost : 0);
+    this.resolve(card.name, hit, card.heal || 0);
     if (card.boost) {
       this.boost += card.boost;
-      hit += this.munches * card.boost;
+      this.message += ` The crew’s remaining Munch cards deal +${this.boost} damage this round.`;
     }
-    this.resolve(card.name, hit, card.heal || 0);
-    if (card.boost) this.message += " Each Munch gains 1 damage this round.";
     if (card.draw) {
       let drawn = 0;
       for (const ally of this.players) drawn += this.draw(ally, card.draw);
-      this.message += drawn ? ` The crew drew ${drawn} bonus ${drawn === 1 ? "card" : "cards"}.` : " Every available move is already in hand.";
+      this.message += drawn ? ` The crew drew ${drawn} bonus ${drawn === 1 ? "card" : "cards"}.` : " No new moves to draw.";
     }
     player.discard.push(id);
     this.finishMove();
@@ -146,15 +161,15 @@ class KelpGame {
   }
 
   special() {
-    if (this.phase !== "battle" || this.active.used) return;
+    if (!this.canUseSpecial) return;
     const p = this.active;
+    this.energy -= KelpGame.specialCost;
+    p.used = true;
     if (p.id === "robot") {
       this.scanCards = this.take(p, 3);
-      if (!this.scanCards.length) return;
       this.phase = "scan";
       return;
     }
-    p.used = true;
     this.resolve(KelpContent.guardians[p.id].ability, p.id === "otter" ? 3 : 0, p.id === "farmer" ? 3 : 0);
     this.finishMove();
   }
@@ -165,7 +180,6 @@ class KelpGame {
     this.active.hand.push(id);
     this.active.pile.push(...this.scanCards.reverse());
     this.scanCards = [];
-    this.active.used = true;
     this.message = "Ocean Robot scanned the reef and drew " + KelpContent.cards[id].name + ".";
     this.phase = "battle";
     this.finishMove();
@@ -177,9 +191,16 @@ class KelpGame {
       this.seat = 0;
       return;
     }
-    this.moves++;
-    if (this.moves < Math.max(2, this.players.length)) {
-      this.seat = this.moves % this.players.length;
+    if (this.energy === 0) this.endTurn();
+  }
+
+  endTurn() {
+    if (this.phase !== "battle") return;
+    if (this.energy > 0) this.message = `${KelpContent.guardians[this.active.id].name} ended their turn.`;
+    this.playedThisTurn.clear();
+    if (this.seat + 1 < this.players.length) {
+      this.seat++;
+      this.energy = KelpGame.maxEnergy;
       return;
     }
     const incoming = this.incoming;
@@ -195,7 +216,9 @@ class KelpGame {
     }
     for (const p of this.players) this.draw(p, 3 - p.hand.length);
     this.round++;
-    this.seat = this.moves = this.boost = this.munches = 0;
+    this.seat = 0;
+    this.boost = 0;
+    this.energy = KelpGame.maxEnergy;
   }
 
   reward(index) {

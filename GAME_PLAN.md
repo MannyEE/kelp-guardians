@@ -31,8 +31,8 @@ On victory, lay the reward cards over the reef. Once everyone has chosen, move t
 
 1. Choose one distinct Guardian per player. The Sea Otter specializes in reducing threats, the Kelp Farmer restores Forest Health, and the Ocean Robot can do both. Start with 20 Forest Health, six cards per Guardian, and a three-card hand each.
 2. Enter a stop and read a short scene. Keep the threat, its next attack, Forest Health, and the current Guardian visible together. Show the active hand publicly with the action and its numerical effect legible from across the room.
-3. Discuss the move and click a card or a once-per-fight ability. Apply it immediately, leave a short result on screen, and highlight the next Guardian. For example, against an eight-health urchin, an Otter playing Crunch leaves four health. The next player can see whether finishing the encounter before the attack is possible. One person can operate the entire game, or players can pass the laptop.
-4. After each Guardian acts once, a surviving threat attacks the forest once. Refill hands to three and reshuffle discards as needed. A solo Guardian has two actions before the attack. End the fight immediately when the threat reaches zero.
+3. Give each Guardian 3 energy per turn. Play distinct cards costing 1–3 energy in the chosen order. A once-per-fight ability costs 1 energy. For example, the Otter can play Pup Pile-On for 1 energy, then Crunch for 2 to deal 5 damage. At zero energy, pass automatically. Players can also end a turn early.
+4. After the last Guardian finishes their turn, a surviving threat attacks the forest once. Refill hands to three and reshuffle discards as needed. A solo Guardian has the same energy budget and takes one turn each round. End the fight immediately when the threat reaches zero.
 5. Show the encounter's kelp fact on the result screen. After each ordinary fight, each Guardian chooses one of two reward cards for their deck. Carry Forest Health and earned cards into the next stop.
 
 ## The route
@@ -55,15 +55,15 @@ All three Guardians travel with the sprout and speak in every interlude, includi
 
 | Crossing | Dialogue in speaking order |
 | --- | --- |
-| Nursery dock → Shallows | **Farmer** introduces Pip and the yellow planting loop. **Robot** promises the class a picture. **Otter** takes the loop and spots the first urchins. |
-| Shallows → Warm Water | **Otter** feels a warm patch where the current usually chills its whiskers. **Robot** finds the cool current that leads toward a harbor bell. **Farmer** points out the drooping kelp and suggests carrying the sprout along the cooler edge. |
-| Warm Water → The Dilemma | **Farmer** hears the harbor bell and spots the neighbors waiting on the dock. **Robot** relays their actual question for this run, about divers, farm size, harvest, planting sites, or sharing income. **Otter** asks the crew to hear the neighbors out before choosing. |
-| The Dilemma → Runoff Bay | **Otter** follows the mooring rope the neighbors pointed out. **Farmer** explains why the brown plume blocks Pip’s light. **Robot** lights the rope and looks for its shadow on the sand. The crew’s choice and next-fight effect remain visible. |
-| Runoff Bay → Kelp Barge | **Robot** follows the rope to the barge and hears scraping beneath it. **Otter** recognizes a carpet of grazing urchins. **Farmer** asks for Pip’s loop. On victory, the crew fastens it to the bottom rung and sends the promised picture back to class. |
+| Nursery dock → Shallows | **Farmer** introduces Pip and the promise to plant the sprout under the barge. **Robot** brings the camera and asks **Otter** to carry Pip. Otter slips on the yellow loop and spots urchins eating the kelp ahead. |
+| Shallows → Warm Water | **Otter** asks why the kelp is drooping. **Farmer** explains the heatwave and asks **Robot** to find cooler water for Pip. Robot guides Otter along the rocks toward the harbor. |
+| Warm Water → The Dilemma | **Farmer** asks what the people at the harbor need. **Robot** describes this run’s issue, and **Otter** asks the question the crew will decide. For the harvest, Robot explains who needs the food and Otter spots fish sheltering in the kelp. |
+| The Dilemma → Runoff Bay | **Otter** asks why the water is cloudy. **Farmer** explains how runoff carries mud into the bay and blocks sunlight. **Robot** turns on a lamp so the crew can stay together as they carry Pip to clear water. |
+| Runoff Bay → Kelp Barge | **Robot** spots the planting frame under the barge. **Otter** sees the urchins that must be cleared before planting. **Farmer** gets ready to tie Pip to the frame. On victory, Robot takes the promised photo for the class. |
 
 ## Implementation contract
 
-The game controller owns these scenes: crew selection, battle, robot scan, reward, dilemma, journey between stops, defeat and victory. A card or special move resolves fully before the controller advances the active seat. Finishing a fight takes priority over a counterattack. The interface reads this state and sends actions through buttons or keyboard focus.
+The game controller owns crew selection, battle, robot scan, reward, dilemma, journey between stops, defeat and victory. After each move resolves, the active seat keeps control while energy remains. Finishing a fight takes priority over a counterattack. The interface reads this state and sends actions through buttons or keyboard focus.
 
 Use the printed encounter values and cap Forest Health at 20. Shuffle each Guardian's six rewards once per run and offer them in three pairs. Apply the chosen dilemma modifier to Runoff Bay, including on a retry. After an ordinary defeat, a team may retreat to the next stop with eight Forest Health and forfeit its reward. Test that path alongside retry and restart. Keep discussion time player-controlled.
 

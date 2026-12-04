@@ -51,12 +51,12 @@
     return `<div class="hud"><ol class="route" aria-label="Journey progress">${route}</ol>
       <div class="health">Forest Health <span class="meter" aria-hidden="true"><i style="width:${game.health * 5}%"></i></span><span class="health-value">${game.health}/20</span></div></div>`;
   }
-  function description(card) {
+  function description(card, bonus) {
     const parts = [];
-    if (card.hit) parts.push(`Reduce threat by ${card.hit}.`);
+    if (card.hit) parts.push(`Reduce threat by ${card.hit + bonus}.`);
     if (card.heal) parts.push(`Restore ${card.heal} Forest Health.`);
     if (card.draw) parts.push("Each Guardian draws a card.");
-    if (card.boost) parts.push("All Munch cards this round deal 1 extra damage.");
+    if (card.boost) parts.push(`Your crew’s next Munch cards deal +${card.boost} damage for the rest of this round.`);
     return parts.join(" ");
   }
   function hand(ids, action) {
@@ -66,27 +66,36 @@
       const card = cards[id];
       const icon = { Munch: "✦", Grow: "✚", Team: "◆" }[card.type];
       const angle = ids.length > 4 ? 0 : (i - (ids.length-1)/2) * 3;
-      return `<button data-action="${action}" data-value="${i}" class="card ${card.type.toLowerCase()}" style="--angle:${angle}deg">
-        <span class="card-title"><strong>${card.name}</strong><b aria-hidden="true">${card.hit || card.heal || icon}</b></span>
+      const playing = action === "play";
+      const unavailable = playing && !game.canPlay(i);
+      const bonus = playing && card.type === "Munch" ? game.boost : 0;
+      const shortcut = playing && !unavailable ? `<kbd>${i+1}</kbd>` : "";
+      return `<button data-action="${action}" data-value="${i}" class="card ${card.type.toLowerCase()}" style="--angle:${angle}deg" ${unavailable ? "disabled" : ""}>
+        <span class="card-title"><strong>${card.name}</strong><span class="card-cost">${card.cost} <span>energy</span></span></span>
         <span class="card-art" aria-hidden="true" style="--art-x:${columns[card.type]}%;--art-y:${rows[game.active.id]}%"></span>
-        <span class="card-type">${icon} ${card.type} ${action === "play" ? "<kbd>" + (i+1) + "</kbd>" : ""}</span>
-        <span class="rules">${description(card)}</span><small>${card.fact}</small></button>`;
+        <span class="card-type">${icon} ${card.type} ${shortcut}</span>
+        <span class="rules">${description(card, bonus)}</span><small>${card.fact}</small></button>`;
     }).join("")}</div>`;
   }
   function battle() {
     const p = game.active, guardian = guardians[p.id];
     const scanning = game.phase === "scan";
     const scanUnavailable = p.id === "robot" && !game.canDrawNewMove;
-    const unavailable = p.used || scanUnavailable;
-    const specialTip = p.used ? "Used this fight" : scanUnavailable ? "Every available move is in hand." : guardian.tip + " Once per fight.";
+    const specialTip = p.used ? "Used this fight" : scanUnavailable ? "No new moves to scan." : guardian.tip + " Once per fight.";
+    const energy = `Energy ${game.energy}/${KelpGame.maxEnergy}`;
+    const pips = Array.from({length: KelpGame.maxEnergy}, (_, i) => `<i class="${i < game.energy ? "full" : ""}"></i>`).join("");
     return `<section class="battle-world" aria-label="${game.place.name}">
       <div class="battle-heading"><div><div class="eyebrow">Stop ${game.stop+1} of 5 · Round ${game.round}</div><h1>${game.place.name}</h1></div>
       <div class="enemy-stats"><strong>${game.place.threat}</strong><span class="enemy-bar"><i style="width:${game.threat/game.maxThreat*100}%"></i></span><span>Threat <b class="threat-value">${game.threat}/${game.maxThreat}</b> · Next attack −<b class="attack-value">${game.incoming}</b></span></div></div>
       ${Reef.field(game)}
       <p class="field-message">${game.message}</p></section>
-      <section class="card-table"><div class="player-controls"><div class="eyebrow">${game.players.length === 1 ? "Solo move " + (game.moves+1) + " of 2" : "Player " + (game.seat+1) + " of " + game.players.length}</div>
-      <h2>${guardian.name}</h2><p>${scanning ? "Scan the deck. Keep one card." : "Choose your move."}</p>
-      ${scanning ? "" : `<button class="secondary special" data-action="special" ${unavailable ? "disabled" : ""}><span>✧ ${guardian.ability}</span><small>${specialTip}</small></button>`}</div>
+      <section class="card-table"><div class="player-controls"><div class="turn-status"><div class="eyebrow">${game.players.length === 1 ? "Solo turn" : "Player " + (game.seat+1) + " of " + game.players.length}</div>
+      <h2>${guardian.name}</h2>
+      <div class="energy-meter">${energy} <span aria-hidden="true">${pips}</span></div>
+      ${game.boost ? `<p class="boost-status">Munch +${game.boost} this round</p>` : ""}
+      ${scanning ? "<p>Keep one scanned card.</p>" : p.hand.some((_, i) => game.canPlay(i)) ? "" : "<p>No affordable cards left.</p>"}</div>
+      ${scanning ? "" : `<div class="turn-actions"><button class="secondary special" data-action="special" ${game.canUseSpecial ? "" : "disabled"}><span>✧ ${guardian.ability} · ${KelpGame.specialCost} energy</span><small>${specialTip}</small></button>
+      ${button("endTurn","End turn","primary")}</div>`}</div>
       ${hand(scanning ? game.scanCards : p.hand, scanning ? "scan" : "play")}</section>`;
   }
   function panel(kicker, title, body) {
@@ -132,7 +141,7 @@
           <div class="inline-actions">${button("retry","Retry mission")}${button("restart","Restart journey","secondary")}</div>
           ${game.stop < 4 ? '<hr><p>You can also move on with 8 Forest Health and give up this stop’s reward.</p>' + button("retreat","Continue with 8 health","secondary") : ""}`);
       case "won":
-        return panel("Journey complete", "Pip has a place to grow!", `<p>Otter slips the loop off one paw. Farmer fastens it to the bottom rung, and Pip’s first blade lifts in the current. Click! Robot sends the picture back to class.</p>
+        return panel("Journey complete", "Pip has a place to grow!", `<p>Otter holds Pip steady while Farmer ties the yellow loop to the wooden frame. Robot takes a photo of Pip in its new home and sends it to the class.</p>
           <figure class="class-photo"><div class="trellis-photo" role="img" aria-label="Pip fastened to the trellis with the yellow loop">${Reef.sprout()}</div><figcaption>For the class, from the Kelp Barge</figcaption></figure>
           <p class="fact">${game.place.fact}</p>
           <p>${game.players.map(p => guardians[p.id].name).join(" · ")}<br>Final Forest Health <strong>${game.health}/20</strong></p>
@@ -147,6 +156,9 @@
     const opening = game.phase === "travel" && game.destination === 0;
     const region = game.phase === "travel" ? game.destination : game.stop;
     Reef.locate(opening ? 2 : region ?? 0);
+    const turn = ["battle","scan"].includes(game.phase) ? `${game.stop}-${game.round}-${game.seat}` : "";
+    stage.classList.toggle("continuing-turn", Boolean(turn && stage.dataset.turn === turn));
+    stage.dataset.turn = turn;
     stage.dataset.phase = game.phase;
     if (game.phase === "setup") {
       stage.innerHTML = setup();
@@ -158,7 +170,13 @@
   }
   async function act(action, value) {
     if (performing) return;
+    if (action === "play" && !game.canPlay(Number(value))) return;
+    if (action === "special" && !game.canUseSpecial) return;
     const isMove = ["play","special","scan"].includes(action);
+    const ending = action === "endTurn";
+    const turn = (isMove || ending) && {
+      source: game.active.id, round: game.round, incoming: game.incoming, shield: game.fieldFind === "shield"
+    };
     let move;
     if (isMove) {
       const p = game.active;
@@ -167,10 +185,10 @@
       const moveId = action === "scan" ? "keepScan" : card?.id || specialId;
       const label = action === "scan" ? "Retrieve " + cards[game.scanCards[value]].name : card?.name || guardians[p.id].ability;
       move = {
-        source: p.id, moveId, card: stage.querySelector(`[data-action="${action}"]${value === undefined ? "" : `[data-value="${value}"]`}`),
+        moveId, card: stage.querySelector(`[data-action="${action}"]${value === undefined ? "" : `[data-value="${value}"]`}`),
         kind: card?.type || ({otter:"Munch",farmer:"Grow",robot:"Team"})[p.id],
         label, heal: card?.heal || (action === "special" && p.id === "farmer" ? 3 : 0),
-        hp: game.health, threat: game.threat, maxThreat: game.maxThreat, incoming: game.incoming, round: game.round, shield: game.fieldFind === "shield"
+        hp: game.health, threat: game.threat, maxThreat: game.maxThreat
       };
     }
     switch (action) {
@@ -182,20 +200,24 @@
       case "play": case "reward": case "decide": case "scan": game[action](Number(value)); break;
       case "shell": game.searchShell(); break;
       case "pearl": game.catchPearl(); break;
-      case "special": case "retry": case "advance": case "retreat": game[action](); break;
+      case "endTurn": case "special": case "retry": case "advance": case "retreat": game[action](); break;
       default: return;
     }
     const collecting = action === "pearl" || action === "shell";
-    if (move || collecting) {
+    if (turn || collecting) {
       performing = true;
       stage.setAttribute("aria-busy","true");
       try {
         if (collecting) await Reef.collect(action);
-        else await Reef.perform({ ...move, damage: move.threat - game.threat,
-          healing: move.heal ? Math.min(20-move.hp, move.heal) : null,
-          counter: game.round !== move.round || game.phase === "lost" ? move.incoming : null,
-          blocked: move.shield, handoff: game.phase !== "scan" && (game.phase !== "battle" || move.source !== game.active.id)
-        });
+        else {
+          if (move) await Reef.perform({ ...move, damage: move.threat - game.threat,
+            healing: move.heal ? Math.min(20-move.hp, move.heal) : null });
+          await Reef.finishTurn({
+            counter: game.round !== turn.round || game.phase === "lost" ? turn.incoming : null,
+            blocked: turn.shield, health: game.health,
+            handoff: game.phase !== "scan" && (game.phase !== "battle" || turn.source !== game.active.id)
+          });
+        }
       } finally {
         performing = false;
         stage.removeAttribute("aria-busy");
@@ -211,7 +233,7 @@
     } else {
       stage.focus({ preventScroll: true });
     }
-    announcement.textContent = game.phase === "battle" ? game.message + " " + guardians[game.active.id].name + "’s turn." :
+    announcement.textContent = game.phase === "battle" ? `${game.message} ${guardians[game.active.id].name}’s turn. ${game.energy} energy available.` :
       (stage.querySelector("h1")?.textContent || "");
   }
   stage.addEventListener("click", event => {
@@ -221,7 +243,8 @@
   document.addEventListener("keydown", event => {
     if (performing || event.repeat || event.altKey || event.ctrlKey || event.metaKey || guide.open || game.phase !== "battle") return;
     if (/^[1-9]$/.test(event.key) && Number(event.key) <= game.active.hand.length) act("play", Number(event.key)-1);
-    if (event.key.toLowerCase() === "s" && !stage.querySelector(".special").disabled) act("special");
+    if (event.key.toLowerCase() === "s") act("special");
+    if (event.key.toLowerCase() === "e") act("endTurn");
   });
   document.getElementById("help").addEventListener("click", () => guide.showModal());
   if (!document.fullscreenEnabled) fullscreen.hidden = true;
